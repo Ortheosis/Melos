@@ -1,13 +1,37 @@
 import vlc
+import os
+import requests
 from rich.console import Console
 
 console = Console()
 
-
 stations = {
     "Lo-Fi": {
-        "LoFi Hip Hop": "http://stream.zeno.fm/f3wvbbqmdg8uv",
-   }
+        "Zeno FM LoFi Hip Hop": "http://stream.zeno.fm/f3wvbbqmdg8uv",
+        "SomaFM Groove Salad": "https://ice.somafm.com/groovesalad",
+        "ChillHop (FluxFM)": "http://streams.fluxfm.de/Chillhop/mp3-320/streams.fluxfm.de/",
+    },
+    "Jazz": {
+        "SomaFM Sonic Universe": "https://ice.somafm.com/sonicuniverse",
+        "Classic Jazz": "http://jazz-wr01.ice.infomaniak.ch/jazz-wr01-128.mp3",
+        "Jazz Fusion": "http://jazz-radio-fusion.ice.infomaniak.ch/jazz-radio-fusion-128.mp3",
+    },
+    "Blues": {
+        "BluesWave Radio": "http://rosetta.shoutca.st:8389/",
+        "Aardvark Blues FM": "http://jazzblues.ice.infomaniak.ch/jazzblues-high.mp3",
+    },
+    "Rock": {
+        "Classic Rock": "http://rosetta.shoutca.st:8352/",
+        "Rock Antenne": "http://mp3channels.webradio.antenne.de/rockantenne",
+    },
+    "Ambient": {
+        "SomaFM Drone Zone": "https://ice.somafm.com/dronezone",
+        "SomaFM Deep Space One": "https://ice.somafm.com/deepspaceone",
+    },
+    "Japanese City Pop":{
+         "RCast Japan City Pop": "https://play.streamafrica.net/japancitypop",
+         "J1 Gold Retro Stream": "http://gold.j1fm.tokyo/",
+    }
 }
 
 def play_station(url): 
@@ -19,28 +43,71 @@ def play_station(url):
 
    return player
 
+def custom_stream():
+
+   try: 
+      
+      customUrl = input("Please enter custom URL: " )
+      response = requests.head(customUrl, timeout=5)
+
+      if response.status_code >= 400:
+            console.print("URL returned error code. Check the link and try again.")
+            console.input("Press Enter to continue...")
+            return
+      else:
+         player = play_station(customUrl)
+         console.print("Now streaming from custom link...")
+         console.input("Press Enter to stop...")
+         player.stop()
+   
+   except requests.exceptions.RequestException:
+      console.print("Could not reach that URL. Check the link and try again.")
+      console.input("Press Enter to continue...")
+      return
+
 def main_menu():
-   console.print("Welcome to Melos Radio!")
+   while True:
+      os.system('cls' if os.name == 'nt' else 'clear')
 
-   for i, key in enumerate(stations, start=1):
-      console.print(f"{i}. {key}")
-   
-   genreNum = int(console.input("Pick a genre number: "))
-   
-   genre = list(stations.keys())[genreNum - 1]
+      url = None
+      station_name = None
 
-   for i, key in enumerate(stations[genre], start=1):
-      console.print(f"{i}. {key}")
+      console.print("Welcome to Melos Radio!")
 
-   stationNum = int(console.input("Pick a station number: "))
+      for i, key in enumerate(stations, start=1):
+         console.print(f"{i}. {key}")
+      
+      try: 
+         genreNum = console.input("Pick a genre or input 'c' for custom url': ")
 
-   station_name = list(stations[genre].keys())[stationNum - 1]
-   
-   url = stations[genre][station_name]
+         if genreNum == 'c' or genreNum == 'C':
+            custom_stream()
+         
+         else:
 
-   player = play_station(url)
-   console.input("Press Enter to stop...")
-   player.stop()
+            genreNum = int(genreNum)
+            genre = list(stations.keys())[genreNum - 1]
 
+            for i, key in enumerate(stations[genre], start=1):
+               console.print(f"{i}. {key}")
 
-main_menu()
+            stationNum = int(console.input("Pick a station number: "))
+
+            station_name = list(stations[genre].keys())[stationNum - 1]
+
+            url = stations[genre][station_name]
+
+            player = play_station(url)
+            console.print("Now streaming from: " + station_name)
+            console.input("Press Enter to stop...")
+            player.stop()
+
+      except (IndexError, ValueError):
+         console.print("\nInvalid selection. Try again.\n")
+         continue
+
+try:
+   main_menu()
+
+except KeyboardInterrupt:
+   console.print("\nExiting Melos! Goodbye!")
